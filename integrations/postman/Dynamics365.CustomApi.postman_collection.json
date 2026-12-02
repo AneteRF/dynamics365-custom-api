@@ -1,0 +1,126 @@
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"API execution succeeded\", () => pm.expect(data.Success).to.eql(true));",
+                  "    pm.test(\"Case identifier matches\", () => pm.expect(data.CaseId.toLowerCase()).to.eql(pm.variables.get(\"case_id\").toLowerCase()));",
+                  "    pm.test(\"Queue matches\", () => pm.expect(data.DestinationQueueId.toLowerCase()).to.eql(pm.variables.get(\"queue_id\").toLowerCase()));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve Case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OData-Version",
+                "value": "4.0"
+              },
+              {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+              }
+            ],
+            "url": "{{organization_url}}/api/data/v9.2/incidents({{case_id}})/Microsoft.Dynamics.CRM.demo_ResolveCase",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"ResolutionSubject\": \"Issue resolved\",\n    \"ResolutionDescription\": \"The reported issue was investigated and resolved successfully.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"API execution succeeded\", () => pm.expect(data.Success).to.eql(true));",
+                  "    pm.test(\"Case identifier matches\", () => pm.expect(data.CaseId.toLowerCase()).to.eql(pm.variables.get(\"case_id\").toLowerCase()));",
+                  "    pm.test(\"Resolved state\", () => pm.expect(data.State).to.eql(1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen Case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "OData-Version",
+                "value": "4.0"
+              },
+              {
+                "key": "OData-MaxVersion",
+                "value": "4.0"
+              }
+            ],
+            "url": "{{organization_url}}/api/data/v9.2/incidents({{case_id}})/Microsoft.Dynamics.CRM.demo_ReopenCase",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"ReopenReason\": \"Additional investigation is required for the reported issue.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"API execution succeeded\", () => pm.expect(data.Success).to.eql(true));",
+                  "    pm.test(\"Case identifier matches\", () => pm.expect(data.CaseId.toLowerCase()).to.eql(pm.variables.get(\"case_id\").toLowerCase()));",
+                  "    pm.test(\"Active state\", () => pm.expect(data.State).to.eql(0));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
