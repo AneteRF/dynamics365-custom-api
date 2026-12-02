@@ -1,0 +1,89 @@
+
+name: Dynamics 365 Custom API CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_CONFIGURATION: Release
+  PROJECT_PATH: src/Dynamics365.CustomApi/Dynamics365.CustomApi.csproj
+  TEST_PROJECT_PATH: tests/Dynamics365.CustomApi.Tests/Dynamics365.CustomApi.Tests.csproj
+
+jobs:
+  build-and-test:
+    name: Build and Unit Tests
+
+    runs-on: windows-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      # Checkout repository source code.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Configure the .NET SDK.
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # Display SDK information for diagnostics.
+      - name: Display .NET information
+        run: dotnet --info
+
+      # Restore project and test dependencies.
+      - name: Restore dependencies
+        run: |
+          dotnet restore "${{ env.TEST_PROJECT_PATH }}"
+
+      # Compile the application and test projects.
+      - name: Build solution projects
+        run: |
+          dotnet build "${{ env.TEST_PROJECT_PATH }}" `
+            --configuration "${{ env.BUILD_CONFIGURATION }}" `
+            --no-restore
+
+      # Execute xUnit tests.
+      - name: Run unit tests
+        run: |
+          dotnet test "${{ env.TEST_PROJECT_PATH }}" `
+            --configuration "${{ env.BUILD_CONFIGURATION }}" `
+            --no-build `
+            --no-restore `
+            --logger "trx;LogFileName=unit-tests.trx" `
+            --results-directory "${{ github.workspace }}/TestResults"
+
+      # Publish test reports, including failed tests.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-api-test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn
+
+      # Publish the compiled assembly after successful tests.
+      - name: Upload Custom API assembly
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynamics365-custom-api-assembly
+          path: |
+            src/Dynamics365.CustomApi/bin/Release/net462/Dynamics365.CustomApi.dll
+            src/Dynamics365.CustomApi/bin/Release/net462/Dynamics365.CustomApi.pdb
+          retention-days: 14
+          if-no-files-found: error
